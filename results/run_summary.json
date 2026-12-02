@@ -1,0 +1,40 @@
+{
+  "seed": 42,
+  "train_images": 42500,
+  "validation_images": 7500,
+  "test_images": 10000,
+  "selected_by_validation_accuracy": "Deep CNN from scratch",
+  "selected_cnn_by_validation_accuracy": "Deep CNN from scratch",
+  "models": [
+    {
+      "model": "Baseline Logistic Regression",
+      "validation_accuracy": 0.40213333333333334,
+      "accuracy": 0.3983,
+      "precision_macro": 0.39444169931354145,
+      "recall_macro": 0.3983,
+      "f1_macro": 0.39524328645814844,
+      "parameters": 7690,
+      "training_seconds": 15.059581199995591
+    },
+    {
+      "model": "CNN from scratch",
+      "validation_accuracy": 0.7997333333333333,
+      "accuracy": 0.8002,
+      "precision_macro": 0.8024974290059813,
+      "recall_macro": 0.8002,
+      "f1_macro": 0.796364769718302,
+      "parameters": 305706,
+      "training_seconds": 871.3205257999944
+    },
+    {
+      "model": "Deep CNN from scratch",
+      "validation_accuracy": 0.8436,
+      "accuracy": 0.8396,
+      "precision_macro": 0.8408702054837722,
+      "recall_macro": 0.8395999999999999,
+      "f1_macro": 0.8379261213759296,
+      "parameters": 1243498,
+      "training_seconds": 1392.945206000004
+    }
+  ]
+}

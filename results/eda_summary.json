@@ -1,0 +1,112 @@
+{
+  "dataset": "CIFAR-10 via keras.datasets.cifar10.load_data",
+  "train_shape": [
+    50000,
+    32,
+    32,
+    3
+  ],
+  "test_shape": [
+    10000,
+    32,
+    32,
+    3
+  ],
+  "image_height": 32,
+  "image_width": 32,
+  "channels": 3,
+  "train_class_counts": {
+    "airplane": 5000,
+    "automobile": 5000,
+    "bird": 5000,
+    "cat": 5000,
+    "deer": 5000,
+    "dog": 5000,
+    "frog": 5000,
+    "horse": 5000,
+    "ship": 5000,
+    "truck": 5000
+  },
+  "test_class_counts": {
+    "airplane": 1000,
+    "automobile": 1000,
+    "bird": 1000,
+    "cat": 1000,
+    "deer": 1000,
+    "dog": 1000,
+    "frog": 1000,
+    "horse": 1000,
+    "ship": 1000,
+    "truck": 1000
+  },
+  "train_missing_labels": 0,
+  "test_missing_labels": 0,
+  "train_exact_duplicate_images": 0,
+  "test_exact_duplicate_images": 0,
+  "exact_duplicate_images_shared_between_splits": 0,
+  "train_mean_rgb_0_255": [
+    125.30690002441406,
+    122.95014953613281,
+    113.86599731445312
+  ],
+  "test_mean_rgb_0_255": [
+    126.02427673339844,
+    123.70842742919922,
+    114.85442352294922
+  ],
+  "sampled_brightness_mean_0_1": 0.4708215892314911,
+  "sampled_brightness_std_0_1": 0.12519073486328125,
+  "class_mean_rgb_0_255": {
+    "airplane": [
+      134.0421294921875,
+      142.88398828125003,
+      150.1712365234375
+    ],
+    "automobile": [
+      120.151954296875,
+      115.90500156249999,
+      114.03565449218749
+    ],
+    "bird": [
+      124.758728125,
+      125.3266419921875,
+      108.1314193359375
+    ],
+    "cat": [
+      126.34802988281251,
+      116.385088671875,
+      105.9623521484375
+    ],
+    "deer": [
+      120.25561171875,
+      118.6274615234375,
+      96.44282363281249
+    ],
+    "dog": [
+      127.4811029296875,
+      118.48237324218749,
+      106.21924296875
+    ],
+    "frog": [
+      119.864550390625,
+      111.7903875,
+      88.0308634765625
+    ],
+    "horse": [
+      127.9993818359375,
+      122.365280859375,
+      106.3059298828125
+    ],
+    "ship": [
+      125.00761093749999,
+      133.975627734375,
+      141.44483945312498
+    ],
+    "truck": [
+      127.160080859375,
+      123.7620900390625,
+      121.90946992187499
+    ]
+  },
+  "corrupt_files": "Not applicable: Keras provides decoded NumPy arrays, not image files."
+}

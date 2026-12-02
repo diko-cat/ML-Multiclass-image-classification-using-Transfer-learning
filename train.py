@@ -164,30 +164,31 @@ def make_cnn() -> tf.keras.Model:
     return model
 
 
-def make_transfer_model() -> tuple[tf.keras.Model, tf.keras.Model]:
-    base = tf.keras.applications.MobileNetV2(
-        input_shape=(96, 96, 3), include_top=False, weights="imagenet"
-    )
-    base.trainable = False
-
+def make_deep_cnn() -> tf.keras.Model:
+    """Build a deeper CIFAR-10 CNN with randomly initialized weights."""
     inputs = tf.keras.Input(shape=(32, 32, 3), dtype=tf.uint8, name="image_uint8")
-    x = make_augmentation()(inputs)
-    x = tf.keras.layers.Resizing(96, 96, name="resize_for_mobilenet")(x)
-    # Equivalent to MobileNetV2 preprocess_input: map [0, 255] to [-1, 1].
-    x = tf.keras.layers.Rescaling(1.0 / 127.5, offset=-1.0, name="mobilenet_preprocess")(x)
-    x = base(x, training=False)
+    x = tf.keras.layers.Rescaling(1.0 / 255.0)(inputs)
+    x = make_augmentation()(x)
+    for filters in (32, 64, 128, 256):
+        x = tf.keras.layers.Conv2D(filters, 3, padding="same", use_bias=False)(x)
+        x = tf.keras.layers.BatchNormalization()(x)
+        x = tf.keras.layers.Activation("relu")(x)
+        x = tf.keras.layers.Conv2D(filters, 3, padding="same", use_bias=False)(x)
+        x = tf.keras.layers.BatchNormalization()(x)
+        x = tf.keras.layers.Activation("relu")(x)
+        x = tf.keras.layers.MaxPooling2D()(x)
+        x = tf.keras.layers.Dropout(0.15)(x)
     x = tf.keras.layers.GlobalAveragePooling2D()(x)
-    x = tf.keras.layers.BatchNormalization()(x)
     x = tf.keras.layers.Dense(256, activation="relu")(x)
-    x = tf.keras.layers.Dropout(0.35)(x)
+    x = tf.keras.layers.Dropout(0.4)(x)
     outputs = tf.keras.layers.Dense(len(CLASS_NAMES), activation="softmax")(x)
-    model = tf.keras.Model(inputs, outputs, name="mobilenetv2_cifar10")
+    model = tf.keras.Model(inputs, outputs, name="cifar10_deep_cnn")
     model.compile(
         optimizer=tf.keras.optimizers.Adam(learning_rate=1e-3),
         loss="categorical_crossentropy",
         metrics=["accuracy"],
     )
-    return model, base
+    return model
 
 
 def callbacks_for(name: str) -> list[tf.keras.callbacks.Callback]:
@@ -333,7 +334,7 @@ def save_confusion_and_errors(model: tf.keras.Model, images: np.ndarray,
     (RESULT_DIR / "classification_report.txt").write_text(report, encoding="utf-8")
 
 
-def run_experiment(epochs: int = 10, fine_tune_epochs: int = 5) -> list[dict]:
+def run_experiment(epochs: int = 10) -> list[dict]:
     prepare_folders()
     set_seeds()
     (x_train_all, y_train_all), (x_test, y_test) = tf.keras.datasets.cifar10.load_data()
@@ -370,60 +371,30 @@ def run_experiment(epochs: int = 10, fine_tune_epochs: int = 5) -> list[dict]:
     rows.append(cnn_row)
     predictions_by_model[cnn_row["model"]] = (cnn_val_pred, cnn_test_pred)
 
-    transfer, _base = make_transfer_model()
-    transfer_head, head_seconds, head_history = fit_neural_model(
-        "mobilenetv2_cifar10", transfer, x_train, y_train, x_val, y_val, min(epochs, 8)
+    deep_cnn, deep_seconds, deep_history = fit_neural_model(
+        "cnn_cifar10_deep", make_deep_cnn(), x_train, y_train, x_val, y_val, epochs
     )
+    save_curves(deep_history, "deep_cnn_curves.png", "Deeper CNN trained from scratch")
+    deep_val_pred = predict_classes(deep_cnn, x_val)
+    deep_test_pred = predict_classes(deep_cnn, x_test)
+    deep_row = metric_row(
+        "Deep CNN from scratch", y_test_int, deep_test_pred, deep_seconds,
+        deep_cnn.count_params(), accuracy_score(y_val_int, deep_val_pred),
+    )
+    rows.append(deep_row)
+    predictions_by_model[deep_row["model"]] = (deep_val_pred, deep_test_pred)
 
-    # Fine-tune only the last 30 base layers. Batch normalization stays frozen;
-    # calling the base with training=False also preserves its moving statistics.
-    transfer_base = next(
-        layer for layer in transfer_head.layers
-        if isinstance(layer, tf.keras.Model) and layer.name.startswith("mobilenetv2")
-    )
-    transfer_base.trainable = True
-    for layer in transfer_base.layers[:-30]:
-        layer.trainable = False
-    for layer in transfer_base.layers[-30:]:
-        if isinstance(layer, tf.keras.layers.BatchNormalization):
-            layer.trainable = False
-    transfer_head.compile(
-        optimizer=tf.keras.optimizers.Adam(learning_rate=1e-5),
-        loss="categorical_crossentropy",
-        metrics=["accuracy"],
-    )
-    start = time.perf_counter()
-    fine_history = transfer_head.fit(
-        x_train, y_train,
-        validation_data=(x_val, y_val),
-        epochs=fine_tune_epochs,
-        batch_size=128,
-        callbacks=callbacks_for("mobilenetv2_cifar10_finetuned"),
-        verbose=2,
-    )
-    fine_seconds = time.perf_counter() - start
-    head_best_val_loss = min(float(value) for value in head_history["val_loss"])
-    fine_best_val_loss = min(float(value) for value in fine_history.history["val_loss"])
-    if fine_best_val_loss < head_best_val_loss:
-        best_transfer = tf.keras.models.load_model(MODEL_DIR / "mobilenetv2_cifar10_finetuned.keras")
-        best_transfer.save(MODEL_DIR / "mobilenetv2_cifar10.keras")
-    else:
-        best_transfer = tf.keras.models.load_model(MODEL_DIR / "mobilenetv2_cifar10.keras")
-    transfer_history = {
-        key: [float(value) for value in head_history.get(key, [])]
-        + [float(value) for value in fine_history.history.get(key, [])]
-        for key in set(head_history) | set(fine_history.history)
+    cnn_candidates = {
+        "CNN from scratch": cnn,
+        "Deep CNN from scratch": deep_cnn,
     }
-    save_curves(transfer_history, "transfer_curves.png", "MobileNetV2 transfer learning and fine-tuning")
-    transfer_val_pred = predict_classes(best_transfer, x_val)
-    transfer_test_pred = predict_classes(best_transfer, x_test)
-    transfer_row = metric_row(
-        "MobileNetV2 transfer learning", y_test_int, transfer_test_pred,
-        head_seconds + fine_seconds, best_transfer.count_params(),
-        accuracy_score(y_val_int, transfer_val_pred),
-    )
-    rows.append(transfer_row)
-    predictions_by_model[transfer_row["model"]] = (transfer_val_pred, transfer_test_pred)
+    selected_cnn_name = max(
+        (row for row in rows if row["model"] in cnn_candidates),
+        key=lambda row: row["validation_accuracy"],
+    )["model"]
+    if selected_cnn_name == "Deep CNN from scratch":
+        deep_cnn.save(MODEL_DIR / "cnn_cifar10.keras")
+    (RESULT_DIR / "selected_cnn_model.txt").write_text(selected_cnn_name, encoding="utf-8")
 
     with (RESULT_DIR / "metrics.csv").open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
@@ -435,10 +406,7 @@ def run_experiment(epochs: int = 10, fine_tune_epochs: int = 5) -> list[dict]:
     selected_name = max(rows, key=lambda row: row["validation_accuracy"])["model"]
     selected_test_predictions = predictions_by_model[selected_name][1]
     (RESULT_DIR / "selected_model.txt").write_text(selected_name, encoding="utf-8")
-    selected_model = {
-        "CNN from scratch": cnn,
-        "MobileNetV2 transfer learning": best_transfer,
-    }.get(selected_name)
+    selected_model = cnn_candidates.get(selected_name)
     if selected_model is not None:
         save_confusion_and_errors(selected_model, x_test, y_test_int, selected_test_predictions)
     else:
@@ -483,13 +451,11 @@ def run_experiment(epochs: int = 10, fine_tune_epochs: int = 5) -> list[dict]:
             "validation_images": len(x_val),
             "test_images": len(x_test),
             "selected_by_validation_accuracy": selected_name,
+            "selected_cnn_by_validation_accuracy": selected_cnn_name,
             "models": rows,
         }, indent=2),
         encoding="utf-8",
     )
-    from render_report import update_readme
-
-    update_readme()
     print("\nTest metrics:")
     for row in rows:
         print(
@@ -503,7 +469,6 @@ def run_experiment(epochs: int = 10, fine_tune_epochs: int = 5) -> list[dict]:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--epochs", type=int, default=10, help="Maximum CNN and transfer head epochs")
-    parser.add_argument("--fine-tune-epochs", type=int, default=5)
+    parser.add_argument("--epochs", type=int, default=10, help="Maximum training epochs for each CNN")
     args = parser.parse_args()
-    run_experiment(epochs=args.epochs, fine_tune_epochs=args.fine_tune_epochs)
+    run_experiment(epochs=args.epochs)
