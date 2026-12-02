@@ -1,4 +1,4 @@
-"""Gradio demo for the trained CIFAR-10 MobileNetV2 model."""
+"""Gradio demo for the CIFAR-10 CNN trained from scratch."""
 
 from pathlib import Path
 
@@ -9,7 +9,7 @@ import tensorflow as tf
 
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "models" / "mobilenetv2_cifar10.keras"
+MODEL_PATH = ROOT / "models" / "cnn_cifar10.keras"
 CLASS_NAMES = [
     "airplane", "automobile", "bird", "cat", "deer",
     "dog", "frog", "horse", "ship", "truck",
@@ -20,7 +20,7 @@ def load_model() -> tf.keras.Model:
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
             f"Модель не найдена: {MODEL_PATH}. Сначала выполните "
-            "notebooks/transfer_learning.ipynb или train.py."
+            "notebooks/cnn_from_scratch.ipynb или train.py."
         )
     return tf.keras.models.load_model(MODEL_PATH)
 
@@ -44,7 +44,7 @@ demo = gr.Interface(
     outputs=gr.Label(num_top_classes=3, label="Топ-3 класса"),
     title="CIFAR-10: классификация изображений",
     description=(
-        "Модель MobileNetV2 показывает три наиболее вероятных класса. "
+        "Свёрточная нейронная сеть, обученная с нуля, показывает три наиболее вероятных класса. "
         "Датасет обучен на небольших изображениях 32×32, поэтому результат "
         "для произвольных фотографий может быть неточным."
     ),
