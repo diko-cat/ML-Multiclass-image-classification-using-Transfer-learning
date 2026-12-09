@@ -1,0 +1,3 @@
+﻿variant,status,augmentation,max_epochs,epochs_run,best_epoch,validation_accuracy,validation_loss,training_seconds
+current,completed,Current: flip + rotation + zoom,35,35,35,0.8551999926567078,0.4261230528354645,3064.1
+translation,stopped_by_user,Flip + translation + mild rotation (user-stopped),35,10,9,0.7823,0.6285,

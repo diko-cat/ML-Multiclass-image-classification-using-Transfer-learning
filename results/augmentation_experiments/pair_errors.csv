@@ -1,0 +1,5 @@
+﻿model,pair,first_to_second,second_to_first,total_pair_confusions,pair_error_rate_percent
+current_augmentation_35_epochs,cat_dog,81,101,182,9.1
+current_augmentation_35_epochs,automobile_truck,44,38,82,4.1
+existing_20_epoch_model,cat_dog,86,115,201,10.05
+existing_20_epoch_model,automobile_truck,67,39,106,5.3

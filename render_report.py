@@ -66,7 +66,7 @@ def update_readme() -> None:
         f"F1 (macro) {float(selected_row['f1_macro']):.4f}.",
         f"- Для приложения выбрана **{labels.get(summary['selected_cnn_by_validation_accuracy'], summary['selected_cnn_by_validation_accuracy'])}** "
         f"(validation accuracy {float(by_name[summary['selected_cnn_by_validation_accuracy']]['validation_accuracy']):.4f}).",
-        "- Возможные улучшения: увеличить число эпох, сравнить варианты аугментации и изучить ошибочные предсказания.",
+        "- Дополнительные эксперименты с числом эпох, аугментацией и анализом ошибок описаны в `results/augmentation_experiments/experiment_report.md`.",
     ])
 
     confusion_path = results_dir / "confusion_matrix.csv"

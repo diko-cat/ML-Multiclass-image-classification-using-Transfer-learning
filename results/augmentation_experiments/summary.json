@@ -1,0 +1,100 @@
+{
+  "seed": 42,
+  "train_images": 42500,
+  "validation_images": 7500,
+  "test_images": 10000,
+  "max_epochs": 35,
+  "selection_rule": "validation accuracy; the test set was evaluated only for the completed current-augmentation model",
+  "existing_model": {
+    "epochs_from_original_run": 20,
+    "validation_accuracy": 0.8436,
+    "test_accuracy": 0.8396
+  },
+  "runs": [
+    {
+      "variant": "current",
+      "status": "completed",
+      "epochs_run": 35,
+      "best_epoch": 35,
+      "validation_accuracy": 0.8551999926567078,
+      "test_metrics": {
+        "accuracy": 0.8498,
+        "precision_macro": 0.8497613107958328,
+        "recall_macro": 0.8497999999999999,
+        "f1_macro": 0.8474205346918202
+      },
+      "checkpoint": "results/augmentation_experiments/checkpoints/current.keras"
+    },
+    {
+      "variant": "translation",
+      "status": "stopped_by_user",
+      "epochs_run": 10,
+      "max_epochs": 35,
+      "best_epoch": 9,
+      "best_validation_accuracy": 0.7823,
+      "test_evaluation": "not run because this variant was incomplete"
+    }
+  ],
+  "selected_completed_variant": "current",
+  "top_test_confusions": [
+    {
+      "count": 101,
+      "true": "dog",
+      "predicted": "cat"
+    },
+    {
+      "count": 83,
+      "true": "cat",
+      "predicted": "frog"
+    },
+    {
+      "count": 81,
+      "true": "cat",
+      "predicted": "dog"
+    },
+    {
+      "count": 60,
+      "true": "deer",
+      "predicted": "frog"
+    },
+    {
+      "count": 57,
+      "true": "bird",
+      "predicted": "frog"
+    }
+  ],
+  "pair_errors": [
+    {
+      "model": "current_augmentation_35_epochs",
+      "pair": "cat_dog",
+      "first_to_second": 81,
+      "second_to_first": 101,
+      "total_pair_confusions": 182,
+      "pair_error_rate_percent": 9.1
+    },
+    {
+      "model": "current_augmentation_35_epochs",
+      "pair": "automobile_truck",
+      "first_to_second": 44,
+      "second_to_first": 38,
+      "total_pair_confusions": 82,
+      "pair_error_rate_percent": 4.1
+    },
+    {
+      "model": "existing_20_epoch_model",
+      "pair": "cat_dog",
+      "first_to_second": 86,
+      "second_to_first": 115,
+      "total_pair_confusions": 201,
+      "pair_error_rate_percent": 10.05
+    },
+    {
+      "model": "existing_20_epoch_model",
+      "pair": "automobile_truck",
+      "first_to_second": 67,
+      "second_to_first": 39,
+      "total_pair_confusions": 106,
+      "pair_error_rate_percent": 5.3
+    }
+  ]
+}
