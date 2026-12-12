@@ -146,6 +146,22 @@ python render_report.py
 При первом запуске Keras загрузит CIFAR-10. CNN с лучшей validation accuracy сохраняется в `models/cnn_cifar10.keras`; обе модели и их графики сохраняются отдельно в `models/` и `images/`. Сводки и метрики находятся в `results/`.
 `render_report.py` переносит итоговые метрики и анализ ошибок из `results/` в README.
 
+### Дополнительные наборы изображений: CIFAR-100 и STL-10
+
+Для сравнения доступны ещё две отдельные CNN, обучаемые с нуля:
+
+- **CIFAR-100** — 50 000 обучающих и 10 000 тестовых цветных изображений 32×32; используется разметка по 100 классам (`fine`).
+- **STL-10** — 5 000 размеченных обучающих и 8 000 тестовых цветных изображений 96×96; 100 000 неразмеченных изображений в этом эксперименте не используются.
+
+Установите зависимости и запустите обучение обеих моделей:
+
+```bash
+pip install -r requirements.txt
+python train_additional_datasets.py --dataset all --epochs 15
+```
+
+Можно обучить только одну модель: `--dataset cifar100` или `--dataset stl10`. Для STL-10 TensorFlow Datasets скачает и подготовит набор данных; первая загрузка требует примерно 2,5 ГБ. Модели сохраняются в `models/additional_datasets/`, а метрики и графики — в `results/additional_datasets/`. Тестовая выборка используется только для итоговой оценки; для выбора лучшей эпохи выделяется validation-часть обучающей выборки.
+
 Запуск приложения после обучения:
 
 ```bash
@@ -198,6 +214,7 @@ python multiclass_image_classification.py --data-dir data/dog --image-size 128 -
 ## Файлы проекта
 
 - `train.py` — загрузка и анализ данных, обучение моделей и расчёт метрик;
+- `train_additional_datasets.py` — обучение CNN на CIFAR-100 и STL-10;
 - `multiclass_image_classification.py` — отдельная CNN с нуля для набора изображений пород собак;
 - `app.py` — Gradio-приложение для предсказаний;
 - `notebooks/cnn_from_scratch.ipynb` — запуск и просмотр эксперимента в Jupyter;
