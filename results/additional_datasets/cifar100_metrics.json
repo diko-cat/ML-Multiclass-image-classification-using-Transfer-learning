@@ -1,0 +1,19 @@
+{
+  "dataset": "cifar100",
+  "image_shape": [
+    32,
+    32,
+    3
+  ],
+  "classes": 100,
+  "train_images": 42500,
+  "validation_images": 7500,
+  "test_images": 10000,
+  "best_epoch": 13,
+  "validation_accuracy": 0.47200000286102295,
+  "test_accuracy": 0.4702000021934509,
+  "test_loss": 1.9057598114013672,
+  "parameters": 347076,
+  "training_seconds": 684.9468873000005,
+  "model_path": "models\\additional_datasets\\cifar100.keras"
+}

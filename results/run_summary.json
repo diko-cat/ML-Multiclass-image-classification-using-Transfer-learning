@@ -3,8 +3,8 @@
   "train_images": 42500,
   "validation_images": 7500,
   "test_images": 10000,
-  "selected_by_validation_accuracy": "Deep CNN from scratch",
-  "selected_cnn_by_validation_accuracy": "Deep CNN from scratch",
+  "selected_by_validation_accuracy": "MobileNetV2 transfer learning",
+  "selected_cnn_by_validation_accuracy": "MobileNetV2 transfer learning",
   "models": [
     {
       "model": "Baseline Logistic Regression",
@@ -14,7 +14,7 @@
       "recall_macro": 0.3983,
       "f1_macro": 0.39524328645814844,
       "parameters": 7690,
-      "training_seconds": 15.059581199995591
+      "training_seconds": 14.941980700008571
     },
     {
       "model": "CNN from scratch",
@@ -24,7 +24,7 @@
       "recall_macro": 0.8002,
       "f1_macro": 0.796364769718302,
       "parameters": 305706,
-      "training_seconds": 871.3205257999944
+      "training_seconds": 762.5890337000019
     },
     {
       "model": "Deep CNN from scratch",
@@ -34,7 +34,17 @@
       "recall_macro": 0.8395999999999999,
       "f1_macro": 0.8379261213759296,
       "parameters": 1243498,
-      "training_seconds": 1392.945206000004
+      "training_seconds": 1150.6387908000033
+    },
+    {
+      "model": "MobileNetV2 transfer learning",
+      "validation_accuracy": 0.8808,
+      "accuracy": 0.8798,
+      "precision_macro": 0.8796386052488586,
+      "recall_macro": 0.8798,
+      "f1_macro": 0.8785224268381947,
+      "parameters": 2270794,
+      "training_seconds": 1878.9634589999914
     }
   ]
 }

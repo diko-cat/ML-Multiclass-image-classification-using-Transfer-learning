@@ -191,15 +191,46 @@ def make_deep_cnn() -> tf.keras.Model:
     return model
 
 
-def callbacks_for(name: str) -> list[tf.keras.callbacks.Callback]:
-    return [
+def callbacks_for(name: str, *, save_checkpoint: bool = True) -> list[tf.keras.callbacks.Callback]:
+    callbacks: list[tf.keras.callbacks.Callback] = [
         tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True),
         tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.3, patience=2, min_lr=1e-6),
-        tf.keras.callbacks.ModelCheckpoint(
+    ]
+    if save_checkpoint:
+        callbacks.append(tf.keras.callbacks.ModelCheckpoint(
             filepath=str(MODEL_DIR / f"{name}.keras"),
             monitor="val_loss", save_best_only=True,
-        ),
-    ]
+        ))
+    return callbacks
+
+
+def make_transfer_learning_model() -> tuple[tf.keras.Model, tf.keras.Model]:
+    """Build a CIFAR-10 classifier on top of ImageNet-pretrained MobileNetV2."""
+    base_model = tf.keras.applications.MobileNetV2(
+        input_shape=(96, 96, 3),
+        include_top=False,
+        weights="imagenet",
+    )
+    base_model.trainable = False
+
+    inputs = tf.keras.Input(shape=(32, 32, 3), dtype=tf.uint8, name="image_uint8")
+    x = tf.keras.layers.Rescaling(1.0 / 255.0)(inputs)
+    x = make_augmentation()(x)
+    x = tf.keras.layers.Resizing(96, 96, interpolation="bilinear")(x)
+    x = tf.keras.layers.Rescaling(scale=2.0, offset=-1.0)(x)
+    # Keep pretrained Batch Normalization layers in inference mode when
+    # fine-tuning, as recommended by the Keras transfer-learning guide.
+    x = base_model(x, training=False)
+    x = tf.keras.layers.GlobalAveragePooling2D()(x)
+    x = tf.keras.layers.Dropout(0.3)(x)
+    outputs = tf.keras.layers.Dense(len(CLASS_NAMES), activation="softmax")(x)
+    model = tf.keras.Model(inputs, outputs, name="cifar10_mobilenetv2_transfer")
+    model.compile(
+        optimizer=tf.keras.optimizers.Adam(learning_rate=1e-3),
+        loss="categorical_crossentropy",
+        metrics=["accuracy"],
+    )
+    return model, base_model
 
 
 def save_curves(history: dict[str, list[float]], filename: str, title: str) -> None:
@@ -288,6 +319,76 @@ def fit_neural_model(name: str, model: tf.keras.Model,
     return best_model, elapsed, dict(history.history)
 
 
+def fit_transfer_learning_model(
+    name: str,
+    model: tf.keras.Model,
+    base_model: tf.keras.Model,
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    x_val: np.ndarray,
+    y_val: np.ndarray,
+    epochs: int,
+) -> tuple[tf.keras.Model, float, dict]:
+    """Train a new classifier head, then fine-tune the top MobileNetV2 layers."""
+    head_epochs = max(1, min(5, epochs // 3))
+    fine_tune_epochs = max(0, epochs - head_epochs)
+    temporary_head_path = MODEL_DIR / f"{name}_head.keras"
+    final_model_path = MODEL_DIR / f"{name}.keras"
+    start = time.perf_counter()
+
+    head_history = model.fit(
+        x_train,
+        y_train,
+        validation_data=(x_val, y_val),
+        epochs=head_epochs,
+        batch_size=128,
+        callbacks=callbacks_for(name, save_checkpoint=False),
+        verbose=2,
+    )
+    head_best_loss = min(head_history.history["val_loss"])
+    model.save(temporary_head_path)
+    histories = {key: list(values) for key, values in head_history.history.items()}
+
+    if fine_tune_epochs:
+        base_model.trainable = True
+        fine_tune_at = max(0, len(base_model.layers) - 30)
+        for layer in base_model.layers[:fine_tune_at]:
+            layer.trainable = False
+        for layer in base_model.layers[fine_tune_at:]:
+            layer.trainable = not isinstance(layer, tf.keras.layers.BatchNormalization)
+
+        # Keras requires recompilation after changing trainable layers.
+        model.compile(
+            optimizer=tf.keras.optimizers.Adam(learning_rate=1e-5),
+            loss="categorical_crossentropy",
+            metrics=["accuracy"],
+        )
+        fine_history = model.fit(
+            x_train,
+            y_train,
+            validation_data=(x_val, y_val),
+            epochs=fine_tune_epochs,
+            batch_size=128,
+            callbacks=callbacks_for(name, save_checkpoint=False),
+            verbose=2,
+        )
+        fine_best_loss = min(fine_history.history["val_loss"])
+        for key, values in fine_history.history.items():
+            histories[key].extend(values)
+
+        if fine_best_loss < head_best_loss:
+            model.save(final_model_path)
+        else:
+            tf.keras.models.load_model(temporary_head_path).save(final_model_path)
+    else:
+        model.save(final_model_path)
+
+    temporary_head_path.unlink(missing_ok=True)
+    elapsed = time.perf_counter() - start
+    best_model = tf.keras.models.load_model(final_model_path)
+    return best_model, elapsed, histories
+
+
 def predict_classes(model: tf.keras.Model, images: np.ndarray) -> np.ndarray:
     return model.predict(images, batch_size=128, verbose=0).argmax(axis=1)
 
@@ -334,7 +435,7 @@ def save_confusion_and_errors(model: tf.keras.Model, images: np.ndarray,
     (RESULT_DIR / "classification_report.txt").write_text(report, encoding="utf-8")
 
 
-def run_experiment(epochs: int = 10) -> list[dict]:
+def run_experiment(epochs: int = 10, include_transfer_learning: bool = True) -> list[dict]:
     prepare_folders()
     set_seeds()
     (x_train_all, y_train_all), (x_test, y_test) = tf.keras.datasets.cifar10.load_data()
@@ -388,12 +489,42 @@ def run_experiment(epochs: int = 10) -> list[dict]:
         "CNN from scratch": cnn,
         "Deep CNN from scratch": deep_cnn,
     }
+    if include_transfer_learning:
+        transfer_model, mobile_base = make_transfer_learning_model()
+        transfer_model, transfer_seconds, transfer_history = fit_transfer_learning_model(
+            "cnn_cifar10_mobilenetv2",
+            transfer_model,
+            mobile_base,
+            x_train,
+            y_train,
+            x_val,
+            y_val,
+            epochs,
+        )
+        save_curves(
+            transfer_history,
+            "mobilenetv2_transfer_curves.png",
+            "MobileNetV2 transfer learning",
+        )
+        transfer_val_pred = predict_classes(transfer_model, x_val)
+        transfer_test_pred = predict_classes(transfer_model, x_test)
+        transfer_row = metric_row(
+            "MobileNetV2 transfer learning",
+            y_test_int,
+            transfer_test_pred,
+            transfer_seconds,
+            transfer_model.count_params(),
+            accuracy_score(y_val_int, transfer_val_pred),
+        )
+        rows.append(transfer_row)
+        predictions_by_model[transfer_row["model"]] = (transfer_val_pred, transfer_test_pred)
+        cnn_candidates[transfer_row["model"]] = transfer_model
+
     selected_cnn_name = max(
         (row for row in rows if row["model"] in cnn_candidates),
         key=lambda row: row["validation_accuracy"],
     )["model"]
-    if selected_cnn_name == "Deep CNN from scratch":
-        deep_cnn.save(MODEL_DIR / "cnn_cifar10.keras")
+    cnn_candidates[selected_cnn_name].save(MODEL_DIR / "cnn_cifar10.keras")
     (RESULT_DIR / "selected_cnn_model.txt").write_text(selected_cnn_name, encoding="utf-8")
 
     with (RESULT_DIR / "metrics.csv").open("w", newline="", encoding="utf-8-sig") as handle:
@@ -470,5 +601,10 @@ def run_experiment(epochs: int = 10) -> list[dict]:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=10, help="Maximum training epochs for each CNN")
+    parser.add_argument(
+        "--skip-transfer-learning",
+        action="store_true",
+        help="Train only randomly initialized CNNs (does not download ImageNet weights)",
+    )
     args = parser.parse_args()
-    run_experiment(epochs=args.epochs)
+    run_experiment(epochs=args.epochs, include_transfer_learning=not args.skip_transfer_learning)

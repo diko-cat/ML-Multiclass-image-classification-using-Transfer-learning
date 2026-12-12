@@ -1,1 +1,1 @@
-Deep CNN from scratch
+MobileNetV2 transfer learning

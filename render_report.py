@@ -42,6 +42,7 @@ def update_readme() -> None:
         "Baseline Logistic Regression": "Baseline: Logistic Regression",
         "CNN from scratch": "CNN, обученная с нуля",
         "Deep CNN from scratch": "Глубокая CNN, обученная с нуля",
+        "MobileNetV2 transfer learning": "MobileNetV2 с transfer learning",
     }
     table = "\n".join([
         "| Модель | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | Параметры | Время обучения |",

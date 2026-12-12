@@ -1,4 +1,4 @@
-"""Gradio demo for the CIFAR-10 CNN trained from scratch."""
+"""Gradio demo for the selected CIFAR-10 classifier."""
 
 from pathlib import Path
 
@@ -44,7 +44,7 @@ demo = gr.Interface(
     outputs=gr.Label(num_top_classes=3, label="Топ-3 класса"),
     title="CIFAR-10: классификация изображений",
     description=(
-        "CNN с лучшей validation accuracy, обученная с нуля, показывает три наиболее вероятных класса. "
+        "Модель с лучшей validation accuracy показывает три наиболее вероятных класса. "
         "Датасет обучен на небольших изображениях 32×32, поэтому результат "
         "для произвольных фотографий может быть неточным."
     ),
