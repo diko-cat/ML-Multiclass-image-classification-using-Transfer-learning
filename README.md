@@ -48,7 +48,7 @@ X'_{i,j,c} = \frac{X_{i,j,c}}{255}, \qquad X'_{i,j,c} \in [0,1].
 Для MobileNetV2 изображение после аугментации увеличивается до 96×96 билинейной интерполяцией и переводится в диапазон $[-1,1]$, на котором обучались веса ImageNet:
 
 ```math
-X'' = 2\,\operatorname{Resize}_{96\times96}(\widetilde X) - 1.
+X'' = 2\,\mathrm{Resize}_{96\times96}(\widetilde X) - 1.
 ```
 
 Из 50 000 официальных тренировочных изображений 42 500 идут в обучение и 7 500 в validation, разбиение стратифицировано по классам. Ещё 10 000 официальных тестовых изображений нужны только для итоговой оценки.
@@ -64,8 +64,8 @@ z = \sum_{i=1}^{n} w_i x_i + b, \qquad a = f(z).
 Полносвязный слой (Dense) из $m$ нейронов считает то же самое сразу для всех нейронов: $z = xW + b$, где $x \in \mathbb{R}^{1\times n}$, $W \in \mathbb{R}^{n\times m}$ и $b \in \mathbb{R}^{1\times m}$. В скрытых слоях проекта стоит ReLU, на выходе softmax:
 
 ```math
-\operatorname{ReLU}(z) = \max(0, z), \qquad
-p_c = \operatorname{softmax}(s)_c = \frac{e^{s_c}}{\sum_{j=1}^{10} e^{s_j}}, \quad c = 1,\ldots,10.
+\mathrm{ReLU}(z) = \max(0, z), \qquad
+p_c = \mathrm{softmax}(s)_c = \frac{e^{s_c}}{\sum_{j=1}^{10} e^{s_j}}, \quad c = 1,\ldots,10.
 ```
 
 Softmax превращает 10 выходных оценок $s_c$ в вероятности, которые в сумме дают 1. Сигмоида $\sigma(z) = 1/(1+e^{-z})$ подходит для двух классов, а в CIFAR-10 их десять, поэтому на выходе стоит softmax. Предсказанный класс равен $\hat y = \arg\max_c p_c$.
@@ -76,7 +76,7 @@ Softmax превращает 10 выходных оценок $s_c$ в веро�
 
 ```math
 Z_{i,j,k} = b_k + \sum_{u=-1}^{1}\sum_{v=-1}^{1}\sum_{c=1}^{C} W_{u,v,c,k}\,A_{i+u,\,j+v,\,c},
-\qquad A^{\text{out}}_{i,j,k} = \operatorname{ReLU}(Z_{i,j,k}).
+\qquad A^{\text{out}}_{i,j,k} = \mathrm{ReLU}(Z_{i,j,k}).
 ```
 
 Здесь $W$ обозначает обучаемые веса фильтров, $b_k$ смещение фильтра $k$. Высота выхода (ширина считается так же) равна
@@ -90,7 +90,7 @@ H_{\text{out}} = \left\lfloor \frac{H + 2P - K}{S} \right\rfloor + 1,
 Batch Normalization нормирует каждый канал по текущему пакету и потом масштабирует его обучаемыми $\gamma$ и $\beta$:
 
 ```math
-\operatorname{BN}(z) = \gamma\,\frac{z-\mu_B}{\sqrt{\sigma_B^2+\varepsilon}} + \beta,
+\mathrm{BN}(z) = \gamma\,\frac{z-\mu_B}{\sqrt{\sigma_B^2+\varepsilon}} + \beta,
 ```
 
 где $\mu_B$ и $\sigma_B^2$ это среднее и дисперсия канала по пакету. При предсказании вместо них берутся скользящие средние, накопленные за обучение.
@@ -104,7 +104,7 @@ A^{\text{pool}}_{i,j,k} = \max_{u,v \in \lbrace 0,1 \rbrace} A_{2i+u,\,2j+v,\,k}
 Dropout с долей $q$ во время обучения обнуляет случайные активации, а оставшиеся делит на $1-q$, чтобы среднее значение не менялось. При предсказании слой ничего не делает:
 
 ```math
-r_i \sim \operatorname{Bernoulli}(1-q), \qquad \tilde a_i = \frac{r_i\,a_i}{1-q}.
+r_i \sim \mathrm{Bernoulli}(1-q), \qquad \tilde a_i = \frac{r_i\,a_i}{1-q}.
 ```
 
 Global Average Pooling усредняет каждую карту признаков размером $M\times N$ в одно число:
@@ -118,17 +118,17 @@ g_k = \frac{1}{MN}\sum_{i=1}^{M}\sum_{j=1}^{N} A_{i,j,k}.
 Обычная CNN состоит из трёх блоков с 32, 64 и 128 фильтрами. Блок с номером $l$ считает
 
 ```math
-A^{(l)} = \operatorname{Dropout}_{0.15}\Big(\operatorname{MaxPool}\big(\operatorname{ReLU}(\operatorname{Conv}_{l,2}(\operatorname{BN}(\operatorname{ReLU}(\operatorname{Conv}_{l,1}(A^{(l-1)})))))\big)\Big),
+A^{(l)} = \mathrm{Dropout}_{0.15}\Big(\mathrm{MaxPool}\big(\mathrm{ReLU}(\mathrm{Conv}_{l,2}(\mathrm{BN}(\mathrm{ReLU}(\mathrm{Conv}_{l,1}(A^{(l-1)})))))\big)\Big),
 \qquad A^{(0)} = \widetilde X,
 ```
 
 а за блоками идёт классификатор:
 
 ```math
-g = \operatorname{GAP}(A^{(3)}), \quad
-h = \operatorname{Dropout}_{0.35}\big(\operatorname{ReLU}(g W_1 + b_1)\big), \quad
+g = \mathrm{GAP}(A^{(3)}), \quad
+h = \mathrm{Dropout}_{0.35}\big(\mathrm{ReLU}(g W_1 + b_1)\big), \quad
 s = h W_2 + b_2, \quad
-p = \operatorname{softmax}(s).
+p = \mathrm{softmax}(s).
 ```
 
 Карты признаков уменьшаются так: 32×32, 16×16, 8×8, 4×4, а число каналов растёт с 3 до 32, 64 и 128. После GAP получается вектор $g$ из 128 чисел, скрытый слой $h$ тоже имеет 128 нейронов, выход $p$ состоит из 10 вероятностей.
@@ -153,7 +153,7 @@ J(\theta) = -\frac{1}{B}\sum_{n=1}^{B}\sum_{c=1}^{10} y_{n,c}\log p_{n,c},
 
 ### Обратное распространение ошибки
 
-Градиент $\nabla_\theta J$ считается обратным распространением ошибки (backpropagation): по правилу цепочки ошибка идёт от выхода сети к входу. Запись ниже сделана для пакета, каждая строка матрицы соответствует одному изображению. $G$ это входы скрытого слоя, $Z_1 = G W_1 + b_1$, $H = \operatorname{ReLU}(Z_1)$, $S = H W_2 + b_2$, $P = \operatorname{softmax}(S)$, а $Y$ содержит one-hot метки. Dropout для краткости не показан.
+Градиент $\nabla_\theta J$ считается обратным распространением ошибки (backpropagation): по правилу цепочки ошибка идёт от выхода сети к входу. Запись ниже сделана для пакета, каждая строка матрицы соответствует одному изображению. $G$ это входы скрытого слоя, $Z_1 = G W_1 + b_1$, $H = \mathrm{ReLU}(Z_1)$, $S = H W_2 + b_2$, $P = \mathrm{softmax}(S)$, а $Y$ содержит one-hot метки. Dropout для краткости не показан.
 
 Для softmax вместе с cross-entropy производная по выходным оценкам получается простой:
 
@@ -220,8 +220,8 @@ Early Stopping останавливает обучение, когда validatio
 MobileNetV2 заранее обучена на ImageNet (около 1.2 млн изображений, 1000 классов). Параметры модели делятся на две части, $\theta = (\theta_{\text{base}}, \theta_{\text{head}})$. Базовая сеть $F$ без своего выходного слоя превращает изображение $X''$ размером 96×96 в карту признаков 3×3×1280. Сверху ставится новая голова на 10 классов:
 
 ```math
-g = \operatorname{GAP}\big(F(X''; \theta_{\text{base}})\big) \in \mathbb{R}^{1280}, \qquad
-p = \operatorname{softmax}\big(\operatorname{Dropout}_{0.3}(g)\,W + b\big), \qquad W \in \mathbb{R}^{1280\times10}.
+g = \mathrm{GAP}\big(F(X''; \theta_{\text{base}})\big) \in \mathbb{R}^{1280}, \qquad
+p = \mathrm{softmax}\big(\mathrm{Dropout}_{0.3}(g)\,W + b\big), \qquad W \in \mathbb{R}^{1280\times10}.
 ```
 
 Обучение идёт в два этапа. Первый этап длится $E_1 = \max(1, \min(5, \lfloor E/3 \rfloor))$ эпох, при $E = 20$ это 5 эпох. Базовая сеть в это время заморожена, и обучаются только 12 810 параметров головы:
@@ -242,11 +242,11 @@ p = \operatorname{softmax}\big(\operatorname{Dropout}_{0.3}(g)\,W + b\big), \qqu
 
 ```math
 \begin{aligned}
-U &= \operatorname{ReLU6}\big(\operatorname{BN}(\operatorname{Conv}_{1\times1}(A))\big), \\
-V_{i,j,c} &= \operatorname{ReLU6}\Big(\operatorname{BN}\Big(\textstyle\sum_{u,v} K_{u,v,c}\,U_{i+u,\,j+v,\,c}\Big)\Big), \\
-\operatorname{out} &= A + \operatorname{BN}(\operatorname{Conv}_{1\times1}(V)),
+U &= \mathrm{ReLU6}\big(\mathrm{BN}(\mathrm{Conv}_{1\times1}(A))\big), \\
+V_{i,j,c} &= \mathrm{ReLU6}\Big(\mathrm{BN}\Big(\textstyle\sum_{u,v} K_{u,v,c}\,U_{i+u,\,j+v,\,c}\Big)\Big), \\
+\mathrm{out} &= A + \mathrm{BN}(\mathrm{Conv}_{1\times1}(V)),
 \end{aligned}
-\qquad \operatorname{ReLU6}(z) = \min(\max(0,z),\,6).
+\qquad \mathrm{ReLU6}(z) = \min(\max(0,z),\,6).
 ```
 
 Сложение с $A$ (residual-связь) есть только в блоках, где шаг равен 1 и число каналов на входе и выходе совпадает. Depthwise-свёртка экономит параметры. Обычной свёртке 3×3 из $C$ каналов в $C'$ каналов нужно $9CC'$ весов, а depthwise 3×3 вместе со свёрткой 1×1 обходится $9C + CC'$ весами. При $C = C' = 128$ это 147 456 против 17 536, примерно в 8.4 раза меньше.
@@ -291,7 +291,7 @@ p_c = \frac{\exp(w_c^\top x+b_c)}{\sum_{j=1}^{10}\exp(w_j^\top x+b_j)}.
 Её параметры тоже подбираются минимизацией кросс-энтропии. Основная метрика accuracy показывает долю правильных ответов:
 
 ```math
-\operatorname{Accuracy} = \frac{1}{N}\sum_{n=1}^{N}\mathbf{1}(\hat y_n=y_n),
+\mathrm{Accuracy} = \frac{1}{N}\sum_{n=1}^{N}\mathbf{1}(\hat y_n=y_n),
 ```
 
 где $N$ это количество тестовых изображений, а $\mathbf{1}$ равна 1 при правильном ответе и 0 иначе. Для каждого класса $c$ считаются precision, recall и F1:
