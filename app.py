@@ -1,4 +1,4 @@
-"""Gradio demo for the selected CIFAR-10 classifier."""
+"""demo ."""
 
 from pathlib import Path
 
